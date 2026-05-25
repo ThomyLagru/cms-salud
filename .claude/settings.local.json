@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Set-Location \"C:\\\\Users\\\\Yllu\\\\Desktop\\\\Proyectos\\\\CMS catalogo\"; Get-ChildItem -Recurse -Name | Where-Object { $_ -notmatch 'node_modules|\\\\.vercel' } | Sort-Object)"
+    ]
+  }
+}

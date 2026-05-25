@@ -1,0 +1,41 @@
+---
+// Footer.astro — Logo, copyright, nota sobre Airtable
+---
+
+<footer id="contacto" class="bg-text py-14">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+
+      <!-- Logo -->
+      <a
+        href="/"
+        class="font-display text-3xl font-medium text-white hover:text-white/80 transition-colors"
+      >
+        Kalos
+      </a>
+
+      <!-- Tagline -->
+      <p class="font-body text-sm text-white/40 text-center leading-relaxed">
+        © {new Date().getFullYear()} Kalos · Todos los derechos reservados
+        <span class="mx-2">·</span>
+        Datos servidos desde Airtable
+      </p>
+
+      <!-- Social / nav links mini -->
+      <nav class="flex items-center gap-6">
+        <a
+          href="#catalogo"
+          class="font-body text-sm text-white/40 hover:text-white/70 transition-colors"
+        >
+          Catálogo
+        </a>
+        <a
+          href="#sobre-nosotros"
+          class="font-body text-sm text-white/40 hover:text-white/70 transition-colors"
+        >
+          Nosotros
+        </a>
+      </nav>
+    </div>
+  </div>
+</footer>
