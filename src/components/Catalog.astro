@@ -261,9 +261,14 @@
       'position:absolute;inset:0;';
 
     const imageContent = product.imagen
-      ? `<img src="${product.imagen}" alt="${escapeHTML(product.nombre)}" loading="lazy"
-           style="width:100%;height:100%;object-fit:cover;display:block;
-                  transition:transform 0.4s ease;" />`
+      ? `<img src="${product.imagen}"
+             alt="${escapeHTML(product.nombre)}"
+             loading="lazy"
+             referrerpolicy="no-referrer"
+             crossorigin="anonymous"
+             onerror="this.parentElement.innerHTML=\`${placeholderSVG().replace(/`/g, '\\`')}\`"
+             style="width:100%;height:100%;object-fit:cover;display:block;
+                    transition:transform 0.4s ease;" />`
       : placeholderSVG();
 
     const titleStyle = featured

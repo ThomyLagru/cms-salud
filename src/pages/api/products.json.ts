@@ -1,9 +1,12 @@
 import type { APIRoute } from 'astro';
 
-// Tipos del mapeo de Airtable → Kalos
+// ── Tipos Airtable ──────────────────────────────────────────────────────────
+
 interface AirtableAttachment {
   url: string;
   filename?: string;
+  width?: number;
+  height?: number;
 }
 
 interface AirtableFields {
@@ -11,7 +14,10 @@ interface AirtableFields {
   Categoria?: string;
   Descripcion?: string;
   Precio?: number;
-  Imagen?: AirtableAttachment[];
+  // Soportamos dos formas en que Airtable puede guardar la imagen:
+  //   1. Campo "Attachment": array de objetos { url, filename, ... }
+  //   2. Campo "URL" o "Text": string directa con la URL
+  Imagen?: AirtableAttachment[] | string;
   Destacado?: boolean;
   Disponible?: boolean;
 }
@@ -38,6 +44,36 @@ export interface Product {
   disponible: boolean;
 }
 
+// ── Helper: extrae la URL de imagen sin importar el tipo de campo ───────────
+//
+//  Airtable puede devolver la imagen de tres formas distintas:
+//    a) Campo Attachment  → [{ url: "https://...", ... }]
+//    b) Campo URL / Text  → "https://..."
+//    c) Campo vacío       → undefined / null
+//
+function extractImageUrl(
+  field: AirtableAttachment[] | string | undefined | null,
+): string | null {
+  if (!field) return null;
+
+  // (a) Array de adjuntos — tomamos el primero
+  if (Array.isArray(field)) {
+    return field[0]?.url ?? null;
+  }
+
+  // (b) String directa — validamos que sea una URL antes de usarla
+  if (typeof field === 'string') {
+    const trimmed = field.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+  }
+
+  return null;
+}
+
+// ── Endpoint ────────────────────────────────────────────────────────────────
+
 export const GET: APIRoute = async () => {
   const token = import.meta.env.AIRTABLE_TOKEN;
   const base  = import.meta.env.AIRTABLE_BASE;
@@ -50,17 +86,12 @@ export const GET: APIRoute = async () => {
     );
   }
 
-  // Airtable limita a 100 registros por request.
-  // Para catálogos grandes, implementar paginación con el campo "offset".
   const url = `https://api.airtable.com/v0/${base}/${table}?sort[0][field]=Nombre&sort[0][direction]=asc`;
 
   let res: Response;
   try {
     res = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { Authorization: `Bearer ${token}` },
     });
   } catch (err) {
     console.error('[Kalos] Error de red al conectar con Airtable:', err);
@@ -81,15 +112,15 @@ export const GET: APIRoute = async () => {
 
   const data: AirtableResponse = await res.json();
 
-  // Mapear y filtrar sólo los disponibles
   const products: Product[] = data.records
     .map((record) => ({
-      id: record.id,
+      id:          record.id,
       nombre:      record.fields.Nombre      ?? '',
       categoria:   record.fields.Categoria   ?? 'Sin categoría',
       descripcion: record.fields.Descripcion ?? '',
       precio:      record.fields.Precio      ?? 0,
-      imagen:      record.fields.Imagen?.[0]?.url ?? null,
+      // ← fix: maneja tanto attachment array como string URL
+      imagen:      extractImageUrl(record.fields.Imagen),
       destacado:   record.fields.Destacado   ?? false,
       disponible:  record.fields.Disponible  ?? false,
     }))
@@ -99,7 +130,6 @@ export const GET: APIRoute = async () => {
     status: 200,
     headers: {
       'Content-Type': 'application/json',
-      // No cachear en CDN — los datos vienen de Airtable en tiempo real
       'Cache-Control': 'no-store, no-cache, must-revalidate',
     },
   });
